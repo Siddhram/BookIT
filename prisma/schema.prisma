@@ -1,0 +1,126 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Experience {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  shortDesc       String
+  description     String   @db.Text
+  price           Float
+  rating          Float    @default(5.0)
+  terms           String?  @db.Text
+  featured        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  images          Image[]
+  slots           Slot[]
+  bookings        Booking[]
+
+  @@index([slug])
+  @@index([featured])
+}
+
+model Image {
+  id            String     @id @default(cuid())
+  url           String
+  publicId      String?
+  alt           String?
+  order         Int        @default(0)
+  experienceId  String
+  experience    Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  createdAt     DateTime   @default(now())
+
+  @@index([experienceId])
+}
+
+model Slot {
+  id              String     @id @default(cuid())
+  experienceId    String
+  date            DateTime   @db.Date
+  time            String     // Format: "HH:MM"
+  seatsTotal      Int        @default(10)
+  seatsAvailable  Int        @default(10)
+  isActive        Boolean    @default(true)
+  experience      Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@unique([experienceId, date, time])
+  @@index([experienceId, date])
+  @@index([date])
+}
+
+model UserContact {
+  id        String    @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+
+  @@index([email])
+}
+
+model Booking {
+  id              String      @id @default(cuid())
+  bookingNumber   String      @unique @default(cuid())
+  experienceId    String
+  slotId          String
+  userContactId   String
+  date            DateTime    @db.Date
+  time            String
+  status          BookingStatus @default(CONFIRMED)
+  promoCode       String?
+  discount        Float       @default(0)
+  finalPrice      Float
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  experience      Experience  @relation(fields: [experienceId], references: [id])
+  slot            Slot        @relation(fields: [slotId], references: [id])
+  userContact     UserContact @relation(fields: [userContactId], references: [id])
+
+  @@index([bookingNumber])
+  @@index([experienceId])
+  @@index([slotId])
+  @@index([userContactId])
+  @@index([date])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model PromoCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  type        PromoType
+  value       Float     // Percentage (0-100) or flat amount
+  isActive    Boolean   @default(true)
+  validFrom   DateTime  @default(now())
+  validUntil  DateTime?
+  maxUses     Int?
+  usedCount   Int       @default(0)
+  minPurchase Float?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([code])
+}
+
+enum PromoType {
+  PERCENT
+  FLAT
+}

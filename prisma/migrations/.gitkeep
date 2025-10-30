@@ -1,0 +1,3 @@
+# Keep migrations directory but ignore migration files
+*
+!.gitkeep
